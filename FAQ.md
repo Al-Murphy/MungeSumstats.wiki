@@ -46,9 +46,7 @@ More on this [here](https://github.com/Al-Murphy/MungeSumstats/issues/189).
 Once MungeSumstats has inferred the effect and non-effect alleles, it proceeds to perform a SNP level check to ensure all SNPs' reference allale matches the reference genome. For those that don't but their effect allele does (for example where the SNP being tested is the major allele), MungeSumstats will flip these SNPs and their effect columns to match the other SNPs (`MungeSumstats::format_sumstats(..., allele_flip_check = TRUE)`).
 
 ### 8. Should I worry about non-bi-allelic SNPs?
-Non-bi-allelic SNPs are SNPs in a location of the genome where more than one alternative base has been seen in a population. Unsurprisingly, as we sequence more people from diverse populations, we have found more and more non-bi-allelic SNPs. So when you use later versions of dbSNP, more are found - MungeSumstats by default uses a very recent version of dbSNP; 155. By default, MungeSumstats removes non-bi-allelic SNPs (`MungeSumstats::format_sumstats(..., bi_allelic_filter = TRUE)`) as downstream analysis tools often require this. However, given the growing numbers of these SNPs, I don't believe this is sensible choice if your downstream analysis does not require it - have a look at MungeSumstats output to see just how many SNPs you lose on this step. I would choose to keep these unless completely necessary to remove. 
-
-
+Non-bi-allelic SNPs are SNPs in a location of the genome where more than one alternative base has been seen in a population. Unsurprisingly, as we sequence more people from diverse populations, we have found more and more non-bi-allelic SNPs. So when you use later versions of dbSNP, more are found - MungeSumstats by default uses a very recent version of dbSNP; 155. By default, MungeSumstats removes non-bi-allelic SNPs (`MungeSumstats::format_sumstats(..., bi_allelic_filter = TRUE)`) as downstream analysis tools often require this. However, given the growing numbers of these SNPs, I don't believe this is sensible choice if your downstream analysis does not require it - have a look at MungeSumstats output to see just how many SNPs you lose on this step. I would choose to keep these unless completely necessary to remove. (A lot) More on this [here](https://github.com/Al-Murphy/MungeSumstats/issues/111). 
 
 ### 9. Can MungeSumstats work with differing ancestries/populations?
 Yes! Overall, mungeSumstats is suitable for use with GWAS summary statistics from any ancestry/population. The reference datasets it uses could be the only place there could be any issue. These are:
@@ -60,8 +58,22 @@ Overall, this will not cause an issue as both the reference genome and the dbSNP
 
 See more on this [here](https://github.com/Al-Murphy/MungeSumstats/issues/190) and [here](https://github.com/Al-Murphy/MungeSumstats/issues/143).
 
-### 10.
-### 11.
+### 10. Can I use MungeSumstats to liftover the genome build of my summary statistics?
+Yes! You can do this when standardising and performing quality control checks with `MungeSumstats::format_sumstats(..., convert_ref_genome='GRCh38')` which will convert your data to GRCh38 if it is not already GRCh38. Or you can just liftover your data without performing any other checks: 
+
+```
+sumstats_dt <- MungeSumstats::formatted_example()
+
+sumstats_dt_hg38 <- liftover(sumstats_dt=sumstats_dt, 
+                              ref_genome = "hg19",
+                              convert_ref_genome="hg38")
+```
+
+Note that MungeSumstats uses chain files to perform liftover from either UCSC or ensembl. These require internet connection to be downloaded and cached the first time. `MungeSumstats::format_sumstats(..., chain_source='ucsc')` ("ucsc" or "ensembl"). Note that the UCSC chain files require a license for commercial use so the Ensembl chain is used by default. Note local chain files can also be used, specifying the path with `MungeSumstats::format_sumstats(..., local_chain='some_path')`
+
+### 11. I don't know the genome build of my summary statisitcs, can MungeSumstats figure it out?
+Yes! If you leave `MungeSumstats::format_sumstats(..., ref_genome = NULL)`, MungeSumstats will infer the build from your data.
+
 ### 12.
 
 ## Citation
