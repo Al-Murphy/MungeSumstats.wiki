@@ -22,7 +22,7 @@ You can either update the mapping file `data("sumstatsColHeaders")` following th
 One caveat to the above when it may be best to reformat the column headers for the summary statistic file is if your file contains the columns A1 and A2 for the effect and non-effect alleles. The issue with this naming is that different groups infer A1/A2 differently. For one group, A2 may be the effect allele and for another, it may be A1. There are checks for this in MungeSumstats which will be discussed in more detail in these FAQs (TODO add Q) but if you know which column is which, it is best to rename these to `effect_allele`/`non-effect_allele` so no misinterpretation can happen. When MungeSumstats formats your file, A2 will be the effect allele and A1 will be the non-effect allele.
 
 ### 2. Does MungeSumstats output align with other formats?
-Yes! MungeSumstats uses the same allele naming convention as [GWAS VCF](https://github.com/MRCIEU/gwasvcf) and [IEU GWAS](https://gwas.mrcieu.ac.uk/), where A2 is the effect allele and A1 is the reference. See more about this in our [publication](https://academic.oup.com/bioinformatics/article/37/23/4593/6380562).
+Yes! MungeSumstats uses the same allele naming convention as [GWAS VCF](https://github.com/MRCIEU/gwasvcf) and [IEU GWAS](https://gwas.mrcieu.ac.uk/), where A2 is the effect allele and A1 is the reference. See more about this in our [publication](https://academic.oup.com/bioinformatics/article/37/23/4593/6380562). We advise to stick to this output format to enable some level of cohesion across GWAS summary statistics.
 
 ### 3. Many of my SNPs have been removed after running MungeSumstats, what should I do?
 If this happens to you, you should look into what caused a lot of the SNPs to be removed. MungeSumstats outputs very helpful information where it tells you exactly how many SNPs are removed after each quality control step and at the end, the overall proportion of SNPs remaining. By default, MungeSumstats have some checks which can remove large proportions of SNPs by default such as the info quality filter for 0.9 (`MungeSumstats::format_sumstats(..., INFO_filter = 0.9)`) or removing non-bi-allelic SNPs (`MungeSumstats::format_sumstats(..., bi_allelic_filter = TRUE)`). More on non-bi-allelic SNPs and what to do with these in [Q.8](#8-should-i-worry-about-non-bi-allelic-snps).
@@ -42,7 +42,7 @@ MungeSumstats represents `EAF` as `FRQ` in its output. So for some cases EAF and
 
 More on this [here](https://github.com/Al-Murphy/MungeSumstats/issues/189). 
 
-### 7. How does MungeSumstats handle allele discrepancies? What if one SNP in my file has mislabeled alleles?
+### 7. How does MungeSumstats handle allele discrepancies? What if one SNP in my file has mislabeled alleles? Does it flip alleles?
 Once MungeSumstats has inferred the effect and non-effect alleles, it proceeds to perform a SNP level check to ensure all SNPs' reference allale matches the reference genome. For those that don't but their effect allele does (for example where the SNP being tested is the major allele), MungeSumstats will flip these SNPs and their effect columns to match the other SNPs (`MungeSumstats::format_sumstats(..., allele_flip_check = TRUE)`).
 
 ### 8. Should I worry about non-bi-allelic SNPs?
@@ -71,10 +71,28 @@ sumstats_dt_hg38 <- liftover(sumstats_dt=sumstats_dt,
 
 Note that MungeSumstats uses chain files to perform liftover from either UCSC or ensembl. These require internet connection to be downloaded and cached the first time. `MungeSumstats::format_sumstats(..., chain_source='ucsc')` ("ucsc" or "ensembl"). Note that the UCSC chain files require a license for commercial use so the Ensembl chain is used by default. Note local chain files can also be used, specifying the path with `MungeSumstats::format_sumstats(..., local_chain='some_path')`
 
-### 11. I don't know the genome build of my summary statisitcs, can MungeSumstats figure it out?
+### 11. I don't know the genome build of my summary statistics, can MungeSumstats figure it out?
 Yes! If you leave `MungeSumstats::format_sumstats(..., ref_genome = NULL)`, MungeSumstats will infer the build from your data.
 
-### 12.
+### 12. Can I flip alleles which are multi-allelic (non-bi-allelic)?
+In [Q.7](#7-how-does-mungesumstats-handle-allele-discrepancies-what-if-one-snp-in-my-file-has-mislabeled-alleles) we explained how MungeSumstats can flip alleles and effect columns for SNPs if necessary. However, it also tries to flip frequency values. This works fine for bi-allelic SNPs where the `FRQ_new = 1- FRQ_old`. However, this is not possible for multi-allelic SNPs so by default, MungeSumstats does not flip these. This can be annoying though especially if you have cases where the other alternative allele is very rare. Thus, we added a parameter `MungeSumstats::format_sumstats(..., flip_frq_as_biallelic=TRUE)`. Which can be used to flip the multi-allelic SNPs as if they were bi-allelic (`FRQ_new = 1- FRQ_old`). See more on this [here](https://github.com/Al-Murphy/MungeSumstats/issues/165).
+
+### 13. How does MungeSumstats infer the effect from the non-effect column?
+In [Q.1](#1-do-i-need-to-reformat-the-column-headers-for-my-summary-statistic-file), we mentioned how it is better to rename allele columns from A1/A2 if the effect and non-effect column is known as this is 100% the safest way to ensure correct labelling. However, MungeSumstats does have a pretty in-depth approach to inferring these columns even in the face of ambiguous naming like this. 
+
+Firstly, this approach will only be used if ambiguous naming is used (A0, A1, A2 for alleles). Otherwise, the user defined summary statistics column headers will be used to infer the alleles and thus, could be incorrect. Note that this can be changed and enforced all the time if you are certain that for the majority of SNPs in your GWAS sumstats that the minor alleles are the effect alleles (see [Q.6](#6-how-does-mungesumstats-deal-with-effect-allele-frequency-eaf-vs-minor-allele-frequency-maf)). If so, you can set `MungeSumstats::format_sumstats(..., eff_on_minor_alleles=TRUE)`. The benefit of this is that you can catch cases where a summary statistics file has simply had it's effect and non-effect columns mislabled (mixed up). See more on this [here](https://github.com/Al-Murphy/MungeSumstats/issues/193).
+
+MungeSumstats uses three checks are made to infer which allele the effect/frequency information relates to:
+
+1. Check if ambiguous naming conventions are used (i.e. allele 0, 1 and 2 or equivalent). If none exit, otherwise continue to next checks. This can be checked by using the mapping file and splitting A1/A2 mappings by those that contain 0, 1 or 2 (ambiguous) or doesn't contain 0, 1 or 2 e.g. effect, tested (unambiguous so fine for MungeSumstats to handle as is).
+
+2. Look for effect column/frequency column where the A0/A1/A2 explicitly mentioned, if found then we know the direction and should update A0/A1/A2 naming so A2 is the effect column. We can look for such columns by getting every combination of A0/A1/A2 naming and effect/frq naming.
+
+3. If not found in check 2, a final check should be against the reference genome, whichever of A0, A1 and A2 has more of a match with the reference genome should be taken as **not** the effect allele. There is an assumption in this but is still better than guessing the ambiguous allele naming.
+
+Also, if eff_on_minor_alleles=TRUE, check 3 will be used in all cases. However, this assumes that the effects are majoritively measured on the 
+minor alleles and should be used with caution as this is an assumption that won't be appropriate in all cases. However, the benefit is that if we know the majority of SNPs have their effects based on the minor alleles, we can catch cases where the allele columns have been mislabelled. If eff_on_minor_alleles=TRUE, checks 1 and 2 will be skipped.
+
 
 ## Citation
 If you use MungeSumstats, please cite the original authors of the GWAS as well as:
