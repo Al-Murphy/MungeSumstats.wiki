@@ -1,0 +1,1 @@
+See the [FAQ](https://github.com/Al-Murphy/MungeSumstats/wiki/FAQ) for some helpful pointers for running MungeSumstats
