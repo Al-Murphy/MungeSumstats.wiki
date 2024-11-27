@@ -93,6 +93,8 @@ MungeSumstats uses three checks are made to infer which allele the effect/freque
 Also, if eff_on_minor_alleles=TRUE, check 3 will be used in all cases. However, this assumes that the effects are majoritively measured on the 
 minor alleles and should be used with caution as this is an assumption that won't be appropriate in all cases. However, the benefit is that if we know the majority of SNPs have their effects based on the minor alleles, we can catch cases where the allele columns have been mislabelled. If eff_on_minor_alleles=TRUE, checks 1 and 2 will be skipped.
 
+### 14. How does MungeSumstats handle extra, non-standard columns?
+Adding extra columns that are not listed in the columns to standardise (`data("sumstatsColHeaders")`) will not affect any processing of GWAS summary statistics. These columns will just be ignored and returned on output - although the name will be converted to uppercase which is standard of MSS column processing. Note that MSS will also not drop rows with missing values in these extra columns - if you want this functionality, you can add the column names into the vector input for `drop_na_cols` in `format_sumstats()` call or set just `drop_na_cols=NULL` which will check every input column for missing values. Note though that `drop_na_cols=NULL` may not be sensible in a lot of cases.
 
 ## Citation
 If you use MungeSumstats, please cite the original authors of the GWAS as well as:
